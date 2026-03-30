@@ -200,6 +200,7 @@ app.put('/api/slides/:slideId', requireAuth, upload.single('image'), (req, res) 
   if (req.body.name      !== undefined) slide.name      = req.body.name.trim();
   if (req.body.url       !== undefined) slide.url        = req.body.url.trim();
   if (req.body.showTitle !== undefined) slide.showTitle  = req.body.showTitle === 'true';
+  if (req.body.enabled   !== undefined) slide.enabled    = req.body.enabled === 'true';
   if (req.body.duration  !== undefined) {
     slide.duration = req.body.duration ? parseInt(req.body.duration) : null;
   }
@@ -261,6 +262,12 @@ app.post('/api/change-password', requireAuth, (req, res) => {
 // ── Player-Status empfangen & weiterleiten ───────────────────
 app.post('/api/player/status', (req, res) => {
   broadcast({ type: 'player-status', ...req.body });
+  res.json({ success: true });
+});
+
+// ── Playlist neu starten ──────────────────────────────────────
+app.post('/api/player/restart', requireAuth, (req, res) => {
+  broadcast({ type: 'player-restart' });
   res.json({ success: true });
 });
 

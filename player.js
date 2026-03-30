@@ -86,7 +86,21 @@ async function showCurrentSlide() {
     return;
   }
 
-  currentIndex = currentIndex % config.slides.length;
+  const total = config.slides.length;
+  currentIndex = currentIndex % total;
+
+  // Deaktivierte Slides überspringen
+  let skipped = 0;
+  while (config.slides[currentIndex].enabled === false) {
+    currentIndex = (currentIndex + 1) % total;
+    skipped++;
+    if (skipped >= total) {
+      console.log('Alle Slides deaktiviert – warte 10s...');
+      scheduleNext(10);
+      return;
+    }
+  }
+
   const slide  = config.slides[currentIndex];
   const dur    = slide.duration ?? config.duration ?? 30;
 
@@ -110,6 +124,12 @@ function connectWS() {
         if (msg.type === 'config-updated') {
           console.log('⟳ Config geändert – starte Playlist von vorne');
           config       = msg.config;
+          currentIndex = 0;
+          if (slideTimer) clearTimeout(slideTimer);
+          showCurrentSlide();
+        }
+        if (msg.type === 'player-restart') {
+          console.log('↺ Playlist-Neustart angefordert');
           currentIndex = 0;
           if (slideTimer) clearTimeout(slideTimer);
           showCurrentSlide();

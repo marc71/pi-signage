@@ -273,6 +273,41 @@
 
     .slide-actions { display: flex; gap: 2px; flex-shrink: 0; }
 
+    /* Deaktivierte Slides */
+    .slide-item.disabled {
+      opacity: 0.38;
+    }
+    .slide-item.disabled .slide-name {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    /* Enable/Disable Button */
+    .btn-toggle {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      border: 1px solid;
+      transition: all 0.15s;
+      flex-shrink: 0;
+      line-height: 1.6;
+    }
+    .btn-toggle.on  {
+      background: rgba(34,197,94,0.12);
+      border-color: rgba(34,197,94,0.3);
+      color: #4ade80;
+    }
+    .btn-toggle.on:hover  { background: rgba(34,197,94,0.22); }
+    .btn-toggle.off {
+      background: rgba(100,116,139,0.1);
+      border-color: rgba(100,116,139,0.25);
+      color: var(--muted);
+    }
+    .btn-toggle.off:hover { background: rgba(100,116,139,0.2); color: var(--text); }
+
     .empty-state {
       text-align: center;
       padding: 40px 20px;
@@ -457,6 +492,7 @@
       <div class="card">
         <div class="card-header">
           <h2>📋 Playlist</h2>
+          <button class="btn btn-secondary" id="restartBtn" onclick="restartPlaylist()" title="Playlist von vorne starten">↺ Neu starten</button>
           <button class="btn btn-secondary" onclick="openUrlModal()">+ URL-Slide</button>
           <button class="btn btn-primary" onclick="triggerUpload()">+ Bild hochladen</button>
           <input type="file" id="fileInput" accept="image/*" multiple>
@@ -694,8 +730,11 @@ function renderSlides() {
   empty.style.display = 'none';
 
   config.slides.forEach((slide, i) => {
+    const enabled  = slide.enabled !== false;
     const li = document.createElement('li');
-    li.className = 'slide-item' + (i === nowIndex ? ' now-playing' : '');
+    li.className = 'slide-item'
+      + (i === nowIndex ? ' now-playing' : '')
+      + (enabled ? '' : ' disabled');
     li.dataset.id = slide.id;
 
     const thumb = slide.type === 'image'
@@ -710,8 +749,7 @@ function renderSlides() {
       ? (slide.showTitle ? '✓ Titel sichtbar' : 'Kein Titel')
       : slide.url;
 
-    const durVal  = slide.duration ?? '';
-    const durHint = slide.duration ? `${slide.duration}s` : '–';
+    const durVal = slide.duration ?? '';
 
     li.innerHTML = `
       <span class="drag-handle" title="Verschieben">⠿</span>
@@ -724,6 +762,11 @@ function renderSlides() {
       <input class="slide-dur" type="number" min="3" max="3600"
              value="${durVal}" placeholder="Std" title="Dauer (s)"
              data-id="${slide.id}" onchange="updateDuration(this)">
+      <button class="btn-toggle ${enabled ? 'on' : 'off'}"
+              title="${enabled ? 'Deaktivieren' : 'Aktivieren'}"
+              onclick="toggleSlide('${slide.id}')">
+        ${enabled ? 'EIN' : 'AUS'}
+      </button>
       <div class="slide-actions">
         <button class="btn-icon" title="Bearbeiten" onclick="openEdit('${slide.id}')">✏️</button>
         <button class="btn-icon" title="Löschen"    onclick="deleteSlide('${slide.id}')">🗑️</button>
@@ -890,6 +933,37 @@ async function saveEdit() {
     renderSlides();
     closeModal('editModal');
   } catch (e) { showAlert('editAlert', 'error', e.message); }
+}
+
+// ── Enable / Disable Slide ────────────────────────────────────
+async function toggleSlide(id) {
+  const slide = config.slides.find(s => s.id === id);
+  if (!slide) return;
+  const newEnabled = slide.enabled === false; // toggle
+  const fd = new FormData();
+  fd.append('name',    slide.name);
+  fd.append('enabled', newEnabled);
+  try {
+    await api('PUT', '/api/slides/' + id, fd);
+    slide.enabled = newEnabled;
+    renderSlides();
+  } catch (e) { alert('Fehler: ' + e.message); }
+}
+
+// ── Playlist neu starten ──────────────────────────────────────
+async function restartPlaylist() {
+  const btn = document.getElementById('restartBtn');
+  btn.disabled = true;
+  btn.textContent = '↺ …';
+  try {
+    await api('POST', '/api/player/restart', {});
+    btn.textContent = '↺ Gestartet ✓';
+    setTimeout(() => { btn.textContent = '↺ Neu starten'; btn.disabled = false; }, 1500);
+  } catch (e) {
+    alert('Fehler: ' + e.message);
+    btn.textContent = '↺ Neu starten';
+    btn.disabled = false;
+  }
 }
 
 // ── Per-slide duration inline ─────────────────────────────────
