@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pi Signage – Admin</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:        #0f111a;
+      --surface:   #1a1d2e;
+      --surface2:  #22263a;
+      --border:    rgba(255,255,255,0.08);
+      --accent:    #667eea;
+      --accent2:   #764ba2;
+      --danger:    #ef4444;
+      --success:   #22c55e;
+      --warn:      #f59e0b;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --radius:    12px;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── Layout ───────────────────────────────────────────── */
+    .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-logo {
+      width: 34px; height: 34px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+
+    header h1 { font-size: 1rem; font-weight: 700; flex: 1; }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.3s;
+    }
+    .status-dot.live  { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    .status-dot.error { background: var(--danger);  box-shadow: 0 0 8px var(--danger);  }
+
+    .status-label { font-size: 0.78rem; color: var(--muted); }
+
+    .btn-logout {
+      padding: 6px 14px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-logout:hover { border-color: var(--danger); color: var(--danger); }
+
+    main {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 20px;
+      padding: 24px;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 800px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* ── Cards ─────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-header h2 { font-size: 0.9rem; font-weight: 600; flex: 1; }
+
+    .card-body { padding: 16px 20px; }
+
+    /* ── Buttons ────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+    }
+    .btn-primary:hover { opacity: 0.88; }
+
+    .btn-secondary {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.06); }
+
+    .btn-danger {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.25);
+      color: #fca5a5;
+    }
+    .btn-danger:hover { background: rgba(239,68,68,0.2); }
+
+    .btn-icon {
+      padding: 6px 8px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 6px;
+      font-size: 15px;
+      line-height: 1;
+      transition: all 0.15s;
+    }
+    .btn-icon:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+
+    /* ── Playlist ───────────────────────────────────────────── */
+    #slideList { list-style: none; min-height: 60px; }
+
+    #slideList.drag-over { background: rgba(102,126,234,0.04); border-radius: 8px; }
+
+    .slide-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      margin-bottom: 6px;
+      background: var(--surface2);
+      cursor: default;
+      transition: background 0.15s, border-color 0.15s;
+      position: relative;
+    }
+
+    .slide-item:hover { border-color: var(--border); }
+    .slide-item.sortable-ghost { opacity: 0.4; }
+    .slide-item.sortable-chosen { box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+    .slide-item.now-playing { border-color: rgba(102,126,234,0.5); }
+    .slide-item.now-playing::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--accent);
+      border-radius: 3px 0 0 3px;
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: var(--muted);
+      font-size: 16px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .drag-handle:active { cursor: grabbing; }
+
+    .slide-thumb {
+      width: 56px;
+      height: 40px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: var(--bg);
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+
+    .slide-thumb-placeholder {
+      width: 56px;
+      height: 40px;
+      border-radius: 6px;
+      background: var(--bg);
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: var(--muted);
+    }
+
+    .slide-info { flex: 1; min-width: 0; }
+    .slide-name {
+      font-weight: 500;
+      font-size: 0.875rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .slide-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 2px 7px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .badge-image { background: rgba(34,197,94,0.15);  color: #4ade80; }
+    .badge-url   { background: rgba(102,126,234,0.15); color: #93c5fd; }
+
+    .slide-dur {
+      width: 60px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      text-align: center;
+    }
+    .slide-dur:focus { outline: none; border-color: var(--accent); }
+
+    .slide-actions { display: flex; gap: 2px; flex-shrink: 0; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+    .empty-state span { display: block; font-size: 2.5rem; margin-bottom: 12px; }
+
+    /* ── Upload Drop Zone ────────────────────────────────────── */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 12px;
+    }
+    .drop-zone:hover, .drop-zone.drag-active {
+      border-color: var(--accent);
+      background: rgba(102,126,234,0.05);
+    }
+    .drop-zone span { display: block; font-size: 1.8rem; margin-bottom: 8px; }
+    .drop-zone p { font-size: 0.85rem; color: var(--muted); }
+    .drop-zone strong { color: var(--accent); }
+    #fileInput { display: none; }
+
+    /* ── Form fields ─────────────────────────────────────────── */
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      margin-bottom: 6px;
+    }
+    .field input[type=text],
+    .field input[type=url],
+    .field input[type=number],
+    .field input[type=password] {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .field input::placeholder { color: var(--muted); }
+
+    .field-row { display: flex; gap: 10px; }
+    .field-row .field { flex: 1; margin-bottom: 0; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .toggle-row label { font-size: 0.875rem; color: var(--muted); cursor: pointer; }
+
+    /* Toggle switch */
+    .toggle { position: relative; width: 36px; height: 20px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0;
+      background: var(--surface2);
+      border-radius: 20px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: background 0.2s;
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      left: 2px; top: 2px;
+      background: var(--muted);
+      border-radius: 50%;
+      transition: transform 0.2s, background 0.2s;
+    }
+    .toggle input:checked + .toggle-slider { background: var(--accent); border-color: var(--accent); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(16px); background: #fff; }
+
+    .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+    .alert {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .alert.show { display: block; }
+    .alert-success { background: rgba(34,197,94,0.15); color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
+    .alert-error   { background: rgba(239,68,68,0.15);  color: #fca5a5; border: 1px solid rgba(239,68,68,0.25); }
+
+    /* ── Modal ────────────────────────────────────────────────── */
+    .modal-bg {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 460px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+    }
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .modal-head h3 { font-size: 0.95rem; font-weight: 600; flex: 1; }
+    .modal-body { padding: 20px; }
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 8px;
+    }
+
+    /* ── Now playing ticker ──────────────────────────────────── */
+    .now-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 8px 20px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      position: sticky;
+      bottom: 0;
+    }
+    .now-bar strong { color: var(--accent); }
+
+    /* ── Spinner ─────────────────────────────────────────────── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.1);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="header-logo">🖥</div>
+    <h1>Pi Signage</h1>
+    <div class="status-dot" id="statusDot"></div>
+    <span class="status-label" id="statusLabel">Verbinde...</span>
+    <form method="POST" action="/logout" style="margin-left:8px">
+      <button type="submit" class="btn-logout">Ausloggen</button>
+    </form>
+  </header>
+
+  <!-- Main -->
+  <main>
+
+    <!-- Playlist column -->
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <h2>📋 Playlist</h2>
+          <button class="btn btn-secondary" onclick="openUrlModal()">+ URL-Slide</button>
+          <button class="btn btn-primary" onclick="triggerUpload()">+ Bild hochladen</button>
+          <input type="file" id="fileInput" accept="image/*" multiple>
+        </div>
+
+        <!-- Drop Zone -->
+        <div id="dropZone" class="drop-zone" style="margin:16px 20px 0;padding:20px">
+          <span>🖼️</span>
+          <p>Bild hierher ziehen oder <strong>klicken</strong> zum Auswählen</p>
+        </div>
+
+        <div class="card-body">
+          <ul id="slideList">
+            <li class="empty-state" id="emptyState">
+              <span>🎞</span>
+              Noch keine Slides – füge Bilder oder URLs hinzu!
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+
+      <!-- Global Settings -->
+      <div class="card">
+        <div class="card-header">
+          <h2>⚙️ Einstellungen</h2>
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <label>Standard-Anzeigedauer (Sekunden)</label>
+            <input type="number" id="globalDuration" min="3" max="3600" value="30">
+          </div>
+          <div id="settingsAlert" class="alert"></div>
+          <button class="btn btn-primary" style="width:100%" onclick="saveSettings()">
+            Speichern
+          </button>
+        </div>
+      </div>
+
+      <!-- Change password -->
+      <div class="card">
+        <div class="card-header">
+          <h2>🔒 Passwort ändern</h2>
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <label>Aktuelles Passwort</label>
+            <input type="password" id="curPw" placeholder="••••••••">
+          </div>
+          <div class="field">
+            <label>Neues Passwort</label>
+            <input type="password" id="newPw" placeholder="••••••••">
+          </div>
+          <div id="pwAlert" class="alert"></div>
+          <button class="btn btn-secondary" style="width:100%" onclick="changePassword()">
+            Passwort ändern
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Now playing bar -->
+  <div class="now-bar" id="nowBar" style="display:none">
+    ▶ Läuft jetzt: <strong id="nowPlaying">–</strong>
+  </div>
+
+</div>
+
+<!-- Modal: URL-Slide hinzufügen -->
+<div class="modal-bg" id="urlModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>🌐 URL-Slide hinzufügen</h3>
+      <button class="btn-icon" onclick="closeModal('urlModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="urlAlert" class="alert"></div>
+      <div class="field">
+        <label>URL *</label>
+        <input type="url" id="urlInput" placeholder="https://beispiel.de">
+      </div>
+      <div class="field">
+        <label>Name (optional)</label>
+        <input type="text" id="urlName" placeholder="Anzeigename">
+      </div>
+      <div class="field">
+        <label>Anzeigedauer (Sekunden, leer = Standard)</label>
+        <input type="number" id="urlDuration" min="3" max="3600" placeholder="30">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('urlModal')">Abbrechen</button>
+      <button class="btn btn-primary" onclick="addUrlSlide()">Hinzufügen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Slide bearbeiten -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>✏️ Slide bearbeiten</h3>
+      <button class="btn-icon" onclick="closeModal('editModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editSlideId">
+      <input type="hidden" id="editSlideType">
+      <div class="field">
+        <label>Name</label>
+        <input type="text" id="editName">
+      </div>
+      <div id="editUrlField" class="field">
+        <label>URL</label>
+        <input type="url" id="editUrl">
+      </div>
+      <div id="editImageField">
+        <div class="field">
+          <label>Bild ersetzen (optional)</label>
+          <input type="file" id="editImageFile" accept="image/*"
+                 style="color:var(--text);font-size:0.85rem">
+        </div>
+        <div class="toggle-row">
+          <label for="editShowTitle">Titel auf dem Slide anzeigen</label>
+          <label class="toggle">
+            <input type="checkbox" id="editShowTitle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Individuelle Anzeigedauer (leer = Standard)</label>
+        <input type="number" id="editDuration" min="3" max="3600" placeholder="Standard">
+      </div>
+      <div id="editAlert" class="alert"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('editModal')">Abbrechen</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Bild-Upload -->
+<div class="modal-bg" id="uploadModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>🖼️ Bild-Slide erstellen</h3>
+      <button class="btn-icon" onclick="closeModal('uploadModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="uploadPreviewWrap" style="display:none;margin-bottom:14px;text-align:center">
+        <img id="uploadPreview" style="max-height:160px;border-radius:8px;border:1px solid var(--border)">
+      </div>
+      <div class="field">
+        <label>Name</label>
+        <input type="text" id="uploadName" placeholder="Slide-Bezeichnung">
+      </div>
+      <div class="toggle-row">
+        <label for="uploadShowTitle">Titel auf dem Slide anzeigen</label>
+        <label class="toggle">
+          <input type="checkbox" id="uploadShowTitle">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="field">
+        <label>Individuelle Anzeigedauer (leer = Standard)</label>
+        <input type="number" id="uploadDuration" min="3" max="3600" placeholder="Standard">
+      </div>
+      <div id="uploadAlert" class="alert"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" onclick="closeModal('uploadModal')">Abbrechen</button>
+      <button class="btn btn-primary" id="uploadSubmitBtn" onclick="submitUpload()">Hochladen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────
+let config     = { duration: 30, slides: [] };
+let pendingFiles = [];   // Files awaiting upload confirmation
+let nowIndex   = -1;
+
+// ── Init ──────────────────────────────────────────────────────
+async function init() {
+  await loadConfig();
+  renderSlides();
+  initDragDrop();
+  initDropZone();
+  initWebSocket();
+}
+
+// ── API helpers ───────────────────────────────────────────────
+async function api(method, path, data) {
+  const opts = { method, headers: {} };
+  if (data instanceof FormData) {
+    opts.body = data;
+  } else if (data) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(data);
+  }
+  const r = await fetch(path, opts);
+  if (!r.ok) {
+    const err = await r.json().catch(() => ({}));
+    throw new Error(err.error || `HTTP ${r.status}`);
+  }
+  return r.json();
+}
+
+async function loadConfig() {
+  try {
+    config = await api('GET', '/api/config');
+    document.getElementById('globalDuration').value = config.duration;
+  } catch (e) {
+    showAlert('settingsAlert', 'error', 'Fehler beim Laden der Konfiguration');
+  }
+}
+
+// ── Render ────────────────────────────────────────────────────
+function renderSlides() {
+  const list   = document.getElementById('slideList');
+  const empty  = document.getElementById('emptyState');
+
+  list.querySelectorAll('.slide-item').forEach(el => el.remove());
+
+  if (!config.slides?.length) {
+    empty.style.display = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  config.slides.forEach((slide, i) => {
+    const li = document.createElement('li');
+    li.className = 'slide-item' + (i === nowIndex ? ' now-playing' : '');
+    li.dataset.id = slide.id;
+
+    const thumb = slide.type === 'image'
+      ? `<img class="slide-thumb" src="${slide.imageUrl}" alt="" loading="lazy">`
+      : `<div class="slide-thumb-placeholder">🌐</div>`;
+
+    const badge = slide.type === 'image'
+      ? `<span class="badge badge-image">Bild</span>`
+      : `<span class="badge badge-url">URL</span>`;
+
+    const sub = slide.type === 'image'
+      ? (slide.showTitle ? '✓ Titel sichtbar' : 'Kein Titel')
+      : slide.url;
+
+    const durVal  = slide.duration ?? '';
+    const durHint = slide.duration ? `${slide.duration}s` : '–';
+
+    li.innerHTML = `
+      <span class="drag-handle" title="Verschieben">⠿</span>
+      ${thumb}
+      <div class="slide-info">
+        <div class="slide-name">${esc(slide.name)}</div>
+        <div class="slide-sub">${esc(sub)}</div>
+      </div>
+      ${badge}
+      <input class="slide-dur" type="number" min="3" max="3600"
+             value="${durVal}" placeholder="Std" title="Dauer (s)"
+             data-id="${slide.id}" onchange="updateDuration(this)">
+      <div class="slide-actions">
+        <button class="btn-icon" title="Bearbeiten" onclick="openEdit('${slide.id}')">✏️</button>
+        <button class="btn-icon" title="Löschen"    onclick="deleteSlide('${slide.id}')">🗑️</button>
+      </div>`;
+
+    list.appendChild(li);
+  });
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Drag & Drop Reorder ───────────────────────────────────────
+function initDragDrop() {
+  const list = document.getElementById('slideList');
+  Sortable.create(list, {
+    handle: '.drag-handle',
+    animation: 150,
+    ghostClass: 'sortable-ghost',
+    chosenClass: 'sortable-chosen',
+    onEnd: async () => {
+      const ids = [...list.querySelectorAll('.slide-item')].map(el => el.dataset.id);
+      try {
+        await api('POST', '/api/slides/reorder', { slideIds: ids });
+        config.slides = ids.map(id => config.slides.find(s => s.id === id)).filter(Boolean);
+      } catch (e) { alert('Fehler beim Speichern der Reihenfolge: ' + e.message); }
+    }
+  });
+}
+
+// ── Drop Zone ─────────────────────────────────────────────────
+function initDropZone() {
+  const zone = document.getElementById('dropZone');
+  const fi   = document.getElementById('fileInput');
+
+  zone.onclick = () => fi.click();
+  fi.onchange = () => { if (fi.files.length) openUploadModal(fi.files); };
+
+  zone.ondragover  = e => { e.preventDefault(); zone.classList.add('drag-active'); };
+  zone.ondragleave = ()=> zone.classList.remove('drag-active');
+  zone.ondrop = e => {
+    e.preventDefault();
+    zone.classList.remove('drag-active');
+    if (e.dataTransfer.files.length) openUploadModal(e.dataTransfer.files);
+  };
+}
+
+function triggerUpload() { document.getElementById('fileInput').click(); }
+
+function openUploadModal(files) {
+  pendingFiles = Array.from(files);
+  const first  = pendingFiles[0];
+  // Preview
+  const reader = new FileReader();
+  reader.onload = e => {
+    const prev = document.getElementById('uploadPreview');
+    prev.src = e.target.result;
+    document.getElementById('uploadPreviewWrap').style.display = '';
+  };
+  reader.readAsDataURL(first);
+  // Default name
+  document.getElementById('uploadName').value =
+    first.name.replace(/\.[^.]+$/, '').replace(/[-_]/g, ' ');
+  document.getElementById('uploadShowTitle').checked = false;
+  document.getElementById('uploadDuration').value = '';
+  clearAlert('uploadAlert');
+  openModal('uploadModal');
+}
+
+async function submitUpload() {
+  if (!pendingFiles.length) return;
+  const btn = document.getElementById('uploadSubmitBtn');
+  btn.innerHTML = '<div class="spinner"></div> Hochladen...';
+  btn.disabled = true;
+  clearAlert('uploadAlert');
+
+  const name      = document.getElementById('uploadName').value.trim();
+  const showTitle = document.getElementById('uploadShowTitle').checked;
+  const duration  = document.getElementById('uploadDuration').value;
+
+  try {
+    for (const file of pendingFiles) {
+      const fd = new FormData();
+      fd.append('image', file);
+      fd.append('name', name || file.name.replace(/\.[^.]+$/, ''));
+      fd.append('showTitle', showTitle);
+      if (duration) fd.append('duration', duration);
+      const r = await api('POST', '/api/slides/image', fd);
+      config.slides.push(r.slide);
+    }
+    renderSlides();
+    closeModal('uploadModal');
+    document.getElementById('fileInput').value = '';
+    pendingFiles = [];
+  } catch (e) {
+    showAlert('uploadAlert', 'error', e.message);
+  } finally {
+    btn.innerHTML = 'Hochladen';
+    btn.disabled  = false;
+  }
+}
+
+// ── URL Modal ─────────────────────────────────────────────────
+function openUrlModal() {
+  document.getElementById('urlInput').value    = '';
+  document.getElementById('urlName').value     = '';
+  document.getElementById('urlDuration').value = '';
+  clearAlert('urlAlert');
+  openModal('urlModal');
+}
+
+async function addUrlSlide() {
+  const url      = document.getElementById('urlInput').value.trim();
+  const name     = document.getElementById('urlName').value.trim();
+  const duration = document.getElementById('urlDuration').value;
+  if (!url) return showAlert('urlAlert', 'error', 'Bitte eine URL eingeben');
+  clearAlert('urlAlert');
+  try {
+    const r = await api('POST', '/api/slides/url', { url, name, duration: duration||null });
+    config.slides.push(r.slide);
+    renderSlides();
+    closeModal('urlModal');
+  } catch (e) { showAlert('urlAlert', 'error', e.message); }
+}
+
+// ── Edit Modal ────────────────────────────────────────────────
+function openEdit(id) {
+  const slide = config.slides.find(s => s.id === id);
+  if (!slide) return;
+
+  document.getElementById('editSlideId').value   = id;
+  document.getElementById('editSlideType').value = slide.type;
+  document.getElementById('editName').value      = slide.name || '';
+  document.getElementById('editUrl').value       = slide.url  || '';
+  document.getElementById('editShowTitle').checked = !!slide.showTitle;
+  document.getElementById('editDuration').value  = slide.duration ?? '';
+  document.getElementById('editImageFile').value = '';
+
+  document.getElementById('editUrlField').style.display   = slide.type === 'url'   ? '' : 'none';
+  document.getElementById('editImageField').style.display = slide.type === 'image' ? '' : 'none';
+
+  clearAlert('editAlert');
+  openModal('editModal');
+}
+
+async function saveEdit() {
+  const id    = document.getElementById('editSlideId').value;
+  const type  = document.getElementById('editSlideType').value;
+  const fd    = new FormData();
+  fd.append('name',      document.getElementById('editName').value.trim());
+  fd.append('duration',  document.getElementById('editDuration').value);
+  if (type === 'url')   fd.append('url', document.getElementById('editUrl').value.trim());
+  if (type === 'image') {
+    fd.append('showTitle', document.getElementById('editShowTitle').checked);
+    const imgFile = document.getElementById('editImageFile').files[0];
+    if (imgFile) fd.append('image', imgFile);
+  }
+  clearAlert('editAlert');
+  try {
+    const r = await api('PUT', '/api/slides/' + id, fd);
+    const idx = config.slides.findIndex(s => s.id === id);
+    if (idx !== -1) config.slides[idx] = r.slide;
+    renderSlides();
+    closeModal('editModal');
+  } catch (e) { showAlert('editAlert', 'error', e.message); }
+}
+
+// ── Per-slide duration inline ─────────────────────────────────
+async function updateDuration(input) {
+  const id  = input.dataset.id;
+  const val = input.value ? parseInt(input.value) : null;
+  const slide = config.slides.find(s => s.id === id);
+  if (!slide) return;
+  const fd = new FormData();
+  fd.append('name', slide.name);
+  fd.append('duration', val ?? '');
+  try {
+    await api('PUT', '/api/slides/' + id, fd);
+    slide.duration = val;
+  } catch (e) { alert('Fehler: ' + e.message); }
+}
+
+// ── Delete ────────────────────────────────────────────────────
+async function deleteSlide(id) {
+  const slide = config.slides.find(s => s.id === id);
+  if (!slide) return;
+  if (!confirm(`Slide "${slide.name}" wirklich löschen?`)) return;
+  try {
+    await api('DELETE', '/api/slides/' + id);
+    config.slides = config.slides.filter(s => s.id !== id);
+    renderSlides();
+  } catch (e) { alert('Fehler beim Löschen: ' + e.message); }
+}
+
+// ── Save Settings ─────────────────────────────────────────────
+async function saveSettings() {
+  const dur = parseInt(document.getElementById('globalDuration').value);
+  if (isNaN(dur) || dur < 3) return showAlert('settingsAlert', 'error', 'Mindestens 3 Sekunden');
+  clearAlert('settingsAlert');
+  try {
+    config.duration = dur;
+    await api('POST', '/api/config', config);
+    showAlert('settingsAlert', 'success', 'Gespeichert ✓');
+  } catch (e) { showAlert('settingsAlert', 'error', e.message); }
+}
+
+// ── Change password ───────────────────────────────────────────
+async function changePassword() {
+  const cur = document.getElementById('curPw').value;
+  const nw  = document.getElementById('newPw').value;
+  clearAlert('pwAlert');
+  if (!cur || !nw) return showAlert('pwAlert', 'error', 'Beide Felder ausfüllen');
+  try {
+    await api('POST', '/api/change-password', { currentPassword: cur, newPassword: nw });
+    showAlert('pwAlert', 'success', 'Passwort geändert ✓');
+    document.getElementById('curPw').value = '';
+    document.getElementById('newPw').value = '';
+  } catch (e) { showAlert('pwAlert', 'error', e.message); }
+}
+
+// ── WebSocket (live status) ───────────────────────────────────
+function initWebSocket() {
+  const ws = new WebSocket(`ws://${location.host}`);
+  const dot   = document.getElementById('statusDot');
+  const label = document.getElementById('statusLabel');
+
+  ws.onopen = () => {
+    dot.className   = 'status-dot live';
+    label.textContent = 'Verbunden';
+  };
+
+  ws.onclose = () => {
+    dot.className   = 'status-dot error';
+    label.textContent = 'Getrennt';
+    setTimeout(initWebSocket, 4000);
+  };
+
+  ws.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'config-updated') {
+      config = msg.config;
+      document.getElementById('globalDuration').value = config.duration;
+      renderSlides();
+    }
+    if (msg.type === 'player-status') {
+      nowIndex = msg.index ?? -1;
+      const bar = document.getElementById('nowBar');
+      const np  = document.getElementById('nowPlaying');
+      if (msg.name) {
+        bar.style.display = '';
+        np.textContent    = msg.name;
+      }
+      renderSlides(); // Update now-playing highlight
+    }
+  };
+}
+
+// ── Modal helpers ─────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close on backdrop click
+document.querySelectorAll('.modal-bg').forEach(bg => {
+  bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); });
+});
+
+// ── Alert helpers ─────────────────────────────────────────────
+function showAlert(id, type, msg) {
+  const el = document.getElementById(id);
+  el.className = `alert alert-${type} show`;
+  el.textContent = msg;
+  setTimeout(() => clearAlert(id), 5000);
+}
+
+function clearAlert(id) {
+  const el = document.getElementById(id);
+  el.className = 'alert';
+  el.textContent = '';
+}
+
+// ── Start ─────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>

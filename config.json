@@ -1,0 +1,20 @@
+{
+  "duration": 30,
+  "slides": [
+    {
+      "id": "welcome",
+      "type": "image",
+      "name": "Willkommen",
+      "imageUrl": "/uploads/welcome.svg",
+      "filename": "welcome.svg",
+      "showTitle": true
+    },
+    {
+      "id": "url-demo",
+      "type": "url",
+      "name": "Beispiel-Webseite",
+      "url": "https://example.com",
+      "duration": null
+    }
+  ]
+}

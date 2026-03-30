@@ -1,0 +1,19 @@
+{
+  "name": "pi-signage",
+  "version": "1.0.0",
+  "description": "Raspberry Pi Digital Signage System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "player": "node player.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "chrome-remote-interface": "^0.33.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.18.2",
+    "express-session": "^1.18.0",
+    "multer": "^1.4.5-lts.1",
+    "ws": "^8.16.0"
+  }
+}
