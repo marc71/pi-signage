@@ -34,6 +34,10 @@ node server.js &
 SERVER_PID=$!
 sleep 2
 
+# Mauszeiger nach 3 Sekunden Inaktivität verstecken
+echo "🖱️  unclutter startet (Mauszeiger ausblenden)..."
+DISPLAY="${DISPLAY:-:0}" unclutter -idle 3 -root &
+
 # Chromium im Kiosk-Modus starten
 echo "🌐 Chromium startet..."
 DISPLAY="${DISPLAY:-:0}" chromium-browser \

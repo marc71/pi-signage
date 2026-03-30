@@ -48,6 +48,11 @@ if ! command -v chromium-browser &>/dev/null && ! command -v chromium &>/dev/nul
   sudo apt-get install -y chromium-browser
 fi
 
+if ! command -v unclutter &>/dev/null; then
+  echo "→ unclutter wird installiert (Mauszeiger ausblenden)..."
+  sudo apt-get install -y unclutter
+fi
+
 # Chromium-Befehlsname ermitteln
 CHROMIUM_CMD="chromium-browser"
 command -v chromium &>/dev/null && CHROMIUM_CMD="chromium"
@@ -106,6 +111,16 @@ echo "🖥️  Autostart wird eingerichtet..."
 
 AUTOSTART_DIR="$HOME/.config/autostart"
 mkdir -p "$AUTOSTART_DIR"
+
+# unclutter-Autostart (Mauszeiger nach 3s Inaktivität ausblenden)
+cat > "$AUTOSTART_DIR/pi-signage-unclutter.desktop" << EOF
+[Desktop Entry]
+Type=Application
+Name=Pi Signage Cursor Hide
+Comment=Versteckt den Mauszeiger bei Inaktivität
+Exec=unclutter -idle 3 -root
+X-GNOME-Autostart-enabled=true
+EOF
 
 # Chromium-Autostart
 cat > "$AUTOSTART_DIR/pi-signage-chromium.desktop" << EOF

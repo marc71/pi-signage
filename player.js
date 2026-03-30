@@ -21,7 +21,6 @@ let currentIndex = 0;
 let slideTimer   = null;
 let cdpClient    = null;
 let wsClient     = null;
-let isNavigating = false;
 
 // ── Config laden ─────────────────────────────────────────────
 function loadConfig() {
@@ -55,23 +54,19 @@ function reportStatus(slide, index) {
 
 // ── Navigation ────────────────────────────────────────────────
 async function navigateTo(url) {
-  if (!cdpClient || isNavigating) return;
-  isNavigating = true;
+  if (!cdpClient) return;
   try {
     console.log(`→ ${url}`);
+    // Listener VOR navigate registrieren, damit das Event nicht verloren geht
+    const loadPromise = cdpClient.Page.loadEventFired();
     await cdpClient.Page.navigate({ url });
-    // Warte auf loadEventFired oder max. 15 Sekunden
+    // Warte auf loadEventFired oder max. 12 Sekunden (externe Seiten können langsam sein)
     await Promise.race([
-      new Promise(resolve => {
-        const handler = () => { cdpClient.Page.removeListener('loadEventFired', handler); resolve(); };
-        cdpClient.Page.on('loadEventFired', handler);
-      }),
-      new Promise(resolve => setTimeout(resolve, 15000))
+      loadPromise,
+      new Promise(resolve => setTimeout(resolve, 12000))
     ]);
   } catch (err) {
     console.error('Navigation fehlgeschlagen:', err.message);
-  } finally {
-    isNavigating = false;
   }
 }
 
